@@ -1,0 +1,6 @@
+{
+  "name": "Mashoor Handloom Management System",
+  "description": "Business management web application for a handloom and furnishing shop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

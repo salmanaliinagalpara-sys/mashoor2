@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["username", "role", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer details",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["customerName", "mobileNumber", "address", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Custom or ready order placed by a customer",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "productType": { "type": "string" },
+        "length": { "type": "number" },
+        "width": { "type": "number" },
+        "color": { "type": "string" },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "advancePayment": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "orderStatus": { "type": "string", "enum": ["Pending", "Ready", "Delivered"] },
+        "orderDate": { "type": "number" },
+        "deliveryDate": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["customerName", "mobileNumber", "productType", "quantity", "price", "advancePayment", "remainingBalance", "orderStatus", "orderDate"]
+    },
+    "ReadySale": {
+      "title": "Ready Sale",
+      "description": "Instant sale of ready-made items",
+      "type": "object",
+      "properties": {
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "saleDate": { "type": "number" }
+      },
+      "required": ["productName", "quantity", "salePrice", "totalAmount", "saleDate"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Shop expenses",
+      "type": "object",
+      "properties": {
+        "expenseName": { "type": "string" },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": ["expenseName", "amount", "expenseDate"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Inventory purchase",
+      "type": "object",
+      "properties": {
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "vendorName": { "type": "string" },
+        "purchaseDate": { "type": "number" }
+      },
+      "required": ["productName", "quantity", "purchasePrice", "totalAmount", "purchaseDate"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Shop users (admin/staff)"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customers list"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Placed orders"
+    },
+    "/readySales/{saleId}": {
+      "schema": { "$ref": "#/entities/ReadySale" },
+      "description": "Quick sales of ready items"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Shop expenses"
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Purchase of raw materials / inventory"
+    }
+  }
+}

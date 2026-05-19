@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Auto-grant admin to the hardcoded primary admin email without fetching DB,
+    // so the very first admin user can bootstrap the database.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'salamali@mashoor-handloom.local' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+    
+    function isStaff() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff';
+    }
+
+    function isStaffOrAdmin() {
+      return isAdmin() || isStaff();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['username', 'role', 'createdAt'])
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 100
+        && data.role is string && (data.role == 'admin' || data.role == 'staff')
+        && data.createdAt is number;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['customerName', 'mobileNumber', 'address', 'createdAt'])
+        && data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 200
+        && data.mobileNumber is string && data.mobileNumber.size() > 0 && data.mobileNumber.size() <= 20
+        && data.address is string && data.address.size() <= 500
+        && data.createdAt is number;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerName', 'mobileNumber', 'productType', 'quantity', 'price', 'advancePayment', 'remainingBalance', 'orderStatus', 'orderDate'])
+        && data.customerName is string && data.customerName.size() <= 200
+        && data.mobileNumber is string && data.mobileNumber.size() <= 20
+        && data.productType is string && data.productType.size() <= 100
+        && data.quantity is number && data.quantity >= 0
+        && data.price is number && data.price >= 0
+        && data.advancePayment is number && data.advancePayment >= 0
+        && data.remainingBalance is number && data.remainingBalance >= 0
+        && data.orderStatus is string && (data.orderStatus == 'Pending' || data.orderStatus == 'Ready' || data.orderStatus == 'Delivered')
+        && data.orderDate is number;
+    }
+
+    function isValidReadySale(data) {
+      return data.keys().hasAll(['productName', 'quantity', 'salePrice', 'totalAmount', 'saleDate'])
+        && data.productName is string && data.productName.size() <= 200
+        && data.quantity is number && data.quantity >= 1
+        && data.salePrice is number && data.salePrice >= 0
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.saleDate is number;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['expenseName', 'amount', 'expenseDate'])
+        && data.expenseName is string && data.expenseName.size() <= 200
+        && data.amount is number && data.amount >= 0
+        && data.expenseDate is number;
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['productName', 'quantity', 'purchasePrice', 'totalAmount', 'purchaseDate'])
+        && data.productName is string && data.productName.size() <= 200
+        && data.quantity is number && data.quantity >= 1
+        && data.purchasePrice is number && data.purchasePrice >= 0
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.purchaseDate is number;
+    }
+
+    match /users/{userId} {
+      allow get: if isStaffOrAdmin() && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidUser(incoming());
+      allow update: if isValidId(userId) && isAdmin() && isValidUser(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin() && isValidId(customerId) && isValidCustomer(incoming());
+      allow update: if isStaffOrAdmin() && isValidId(customerId) && isValidCustomer(incoming());
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin() && isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isStaffOrAdmin() && isValidId(orderId) && isValidOrder(incoming());
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /readySales/{saleId} {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin() && isValidId(saleId) && isValidReadySale(incoming());
+      allow update: if isAdmin() && isValidId(saleId) && isValidReadySale(incoming());
+      allow delete: if isAdmin() && isValidId(saleId);
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming());
+      allow update: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming());
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(purchaseId) && isValidPurchase(incoming());
+      allow update: if isAdmin() && isValidId(purchaseId) && isValidPurchase(incoming());
+      allow delete: if isAdmin() && isValidId(purchaseId);
+    }
+  }
+}
